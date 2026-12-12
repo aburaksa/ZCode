@@ -18,6 +18,36 @@ import type { NodeReplCallFacts } from "./call-ledger/contract.js";
 import { BARE_REFERENCE_REMINDER } from "./tool-contract.js";
 import type { CallToolResult } from "@modelcontextprotocol/server";
 
+/**
+ * Batas panjang teks hasil `js` yang dikirim ke model. Output `node_repl` tidak pernah
+ * dipotong, sehingga satu `console.log`/return objek besar (JSON dump, dump DOM, dsb.)
+ * bisa menelan 25-37K token dan memicu auto-compact berulang sampai rapid-refill breaker
+ * trip (lihat compact-rapid-refill-graceful-recovery). Model hanya perlu ringkasan; bila
+ * butuh detail, ia bisa meminta cell berikutnya mencetak properti spesifik.
+ *
+ * Escape hatch: set ZCODE_NODE_REPL_MAX_OUTPUT_CHARS untuk melonggarkan/mengencangkan.
+ * Hanya jalur teks biasa (run.result / run.logs) yang dipotong; structured content dan
+ * gambar (screenshot CUA/Browser Use) tidak disentuh karena memiliki kontrak tampilannya sendiri.
+ */
+const DEFAULT_MAX_OUTPUT_CHARS = 20_000;
+const MAX_OUTPUT_CHARS = (() => {
+  const raw = process.env.ZCODE_NODE_REPL_MAX_OUTPUT_CHARS?.trim();
+  if (!raw) return DEFAULT_MAX_OUTPUT_CHARS;
+  const parsed = Number.parseInt(raw, 10);
+  return Number.isFinite(parsed) && parsed > 0 ? parsed : DEFAULT_MAX_OUTPUT_CHARS;
+})();
+
+function truncateOutputText(text: string): string {
+  if (text.length <= MAX_OUTPUT_CHARS) return text;
+  const omitted = text.length - MAX_OUTPUT_CHARS;
+  return (
+    text.slice(0, MAX_OUTPUT_CHARS) +
+    `\n[output truncated: ${omitted} more characters omitted. ` +
+    `Print only the specific properties you need (e.g. object keys, a single field) ` +
+    `instead of returning the whole value.]`
+  );
+}
+
 type EmbeddedContentBlock = CallToolResult["content"][number];
 
 interface EmbeddedMcpResult {
@@ -185,9 +215,11 @@ export function toMcpRunResult(
     // 文案是常量、不拼错误消息；cell 自己抛同形状的错误最多让它出现一次，不涉及账本里的可信事实。
     if (isBareHandleReference(run.error)) textParts.push(BARE_REFERENCE_REMINDER);
   } else {
-    if (run.logs) textParts.push(run.logs);
+    // Jalur teks biasa: potong log dan hasil besar agar tidak menelan window model.
+    // Jalur structured/embedded tidak disentuh (ada parsing JSON dan kontrak gambar).
+    if (run.logs) textParts.push(truncateOutputText(run.logs));
     if (structuredResults.length === 0 && run.result !== undefined && !embedded) {
-      textParts.push(`=> ${run.result}`);
+      textParts.push(`=> ${truncateOutputText(String(run.result))}`);
     }
   }
 
