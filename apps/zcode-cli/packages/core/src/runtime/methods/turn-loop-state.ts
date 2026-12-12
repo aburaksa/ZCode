@@ -18,8 +18,10 @@ import type { ActiveTurnSteeringState } from "../types.js";
 import type { ModelToolContract, SubagentRunOptions } from "@zcode/contracts";
 import type { DrainedPendingInputDiagnostics, ModelExecutionContext } from "../types.js";
 import type { TurnMachineImpl } from "../deps.js";
+import { TurnMachineImpl as TurnMachineImplCtor } from "../deps.js";
 import type { RuntimeAttachmentEntry, RuntimeMessageEntry } from "../../agent/message-history.js";
 import type { InputAttachmentCollectionReason } from "../helpers/total-tokens-budget.js";
+import type { AgentRuntimeInternal } from "../internal.js";
 
 export type PendingStreamRecoveryRequest = ModelStreamRecoveryStatus;
 
@@ -238,4 +240,54 @@ export function recordModelHistoryRound(state: RegularTurnLoopState): void {
 export function recordCompactHistoryRound(state: RegularTurnLoopState): void {
   // compact summary 是独立的 provider 可见持久历史，但不是普通模型步骤，单独累计一次。
   state.historyRoundCount += 1;
+}
+
+/** rapid-refill 熔断后的恢复文案：说明原因并给出可操作出路；语言跟随本轮用户输入，与其它 runtime 收口文案一致。 */
+export function buildRapidRefillRecoveryMessage(
+  input: string,
+  toolTurnThreshold: number,
+  maxConsecutiveRapidRefills: number,
+): string {
+  if (/\p{Script=Han}/u.test(input)) {
+    return `上下文在压缩后不到 ${toolTurnThreshold} 个完整工具轮次内就再次填满，连续 ${maxConsecutiveRapidRefills} 次；为避免无限“压缩↔溢出”循环，已停止继续压缩并优雅收口本轮。某个文件或工具输出可能过大：请用更小的分段读取（如指定行范围）或先做摘要，再继续同一任务；也可以新开会话。`;
+  }
+  return `Context refilled within fewer than ${toolTurnThreshold} tool turns after compaction ${maxConsecutiveRapidRefills} times in a row, so further compaction was stopped and this turn is ending gracefully to avoid an endless compact↔overflow loop. A file or tool output may be too large: continue the same task by reading it in smaller chunks (e.g. a line range) or summarizing it first, or start a new session.`;
+}
+
+/**
+ * rapid-refill 熔断后的优雅收口：不再抛 turn-fatal 的 ModelContextExceeded，
+ * 改为把本轮正常收尾（TurnComplete success）并携带恢复文案，同时清空 compactTracking，
+ * 让下一轮 streak 从 0 起算（RC07）。熔断本身（阻止下一次 compact）保持不变。
+ */
+export async function finalizeTurnAfterRapidRefillBreaker(
+  this: { fallbackPendingGuidesToQueue: AgentRuntimeInternal["fallbackPendingGuidesToQueue"] },
+  state: RegularTurnLoopState,
+  assistantMessageId: MessageId | undefined,
+): Promise<"break"> {
+  state.modelResponse = buildRapidRefillRecoveryMessage(
+    state.input,
+    RAPID_REFILL_TOOL_TURN_THRESHOLD,
+    MAX_CONSECUTIVE_RAPID_REFILLS,
+  );
+  if (assistantMessageId) {
+    state.stableProductStartMessageId = state.currentUserMessageId;
+    state.stableBoundaryAssistantMessageId = assistantMessageId;
+  }
+  // 清空 streak：本轮已优雅收口，下一轮不应被上一轮的快速回填误伤（RC07）。
+  state.compactTracking = undefined;
+  const activeTurn = state.activeTurn;
+  if (activeTurn) {
+    activeTurn.steerable = false;
+    // 与 text-only 收口一致：把挂起的 inline guide 退回权威 queue，避免本轮收口吞掉 steer。
+    await this.fallbackPendingGuidesToQueue({
+      activeTurn,
+      events: state.events,
+      reasonCode: "guide.noToolBoundary",
+      traceContext: state.turnTraceContext,
+    });
+  }
+  state.turnMachine = new TurnMachineImplCtor(
+    state.turnMachine.complete(state.modelResponse, "success"),
+  );
+  return "break";
 }

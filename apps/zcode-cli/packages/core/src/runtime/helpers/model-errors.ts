@@ -111,6 +111,15 @@ export function createCompactRapidRefillError(input: {
   );
 }
 
+/** 是否为 rapid-refill 熔断错误：turn loop 据此识别并优雅收口，而非当作 turn-fatal 溢出抛出。 */
+export function isCompactRapidRefillError(error: unknown): boolean {
+  if (!isCoreError(error) || error.type !== CoreErrorType.ModelContextExceeded) {
+    return false;
+  }
+  const context = (error as unknown as Record<string, unknown>).context;
+  return isPlainRecord(context) && stringProperty(context, "reason") === "compact_rapid_refill_breaker";
+}
+
 export function isSuspiciousEmptyModelResult(
   finishReason: string | undefined,
   responseLength: number,

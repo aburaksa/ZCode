@@ -24,7 +24,7 @@ import {
   buildTodoReminderBody,
   buildSilentTurnReminderBody,
   prepareRuntimeProviderRequest,
-  createCompactRapidRefillError,
+  isCompactRapidRefillError,
   throwIfTurnAborted,
   shouldBuildTodoReminder,
 } from "../helpers/index.js";
@@ -49,8 +49,7 @@ import {
   evaluateRapidRefill,
   isAutomationMutationRestrictedTurn,
   isOffPeakCreateRestrictedTurn,
-  MAX_CONSECUTIVE_RAPID_REFILLS,
-  RAPID_REFILL_TOOL_TURN_THRESHOLD,
+  finalizeTurnAfterRapidRefillBreaker,
   recordCompactHistoryRound,
   recordCompactSuccess,
 } from "./turn-loop-state.js";
@@ -187,12 +186,11 @@ export async function runRegularTurnLoop(
       },
     );
     if (autoCompactOutcome === "rapid_refill_blocked") {
-      throw createCompactRapidRefillError({
-        consecutiveRapidRefills: rapidRefill.consecutiveRapidRefills,
-        maxConsecutiveRapidRefills: MAX_CONSECUTIVE_RAPID_REFILLS,
-        toolTurnThreshold: RAPID_REFILL_TOOL_TURN_THRESHOLD,
-        toolTurnsSinceCompact: rapidRefill.toolTurnsSinceCompact,
-      });
+      // rapid-refill 熔断：不再抛 turn-fatal 的 ModelContextExceeded（会把任务打成红色失败），
+      // 改为优雅收口本轮（TurnComplete success + 恢复文案）并清空 streak，下一轮从干净状态继续（RC04/RC07）。
+      // 熔断本身已阻止了这次 compact，反thrash 语义不变。
+      await finalizeTurnAfterRapidRefillBreaker.call(this, state, undefined);
+      return;
     }
     if (autoCompactOutcome === "compacted") {
       recordCompactSuccess(state, rapidRefill);
@@ -266,19 +264,25 @@ export async function runRegularTurnLoop(
     });
 
     state.turnRequestState.toolSearchDelivery = prepared.delivery;
-    const result = await runModelBackedTurnStep.call(this, state, {
-      drainedSteerForNextRequest,
-      latestRealUserMessageIndex: providerProjection.diagnostics.latestRealUserMessageIndex,
-      messages,
-      sourceEntries: providerProjection.sourceEntries,
-      originEntries: providerProjection.originEntries,
-      requestEntries,
-      tools: prepared.request.tools,
-      toolSearch: prepared.toolSearch,
-    });
-
-    if (result === "break") {
-      break;
+    try {
+      const result = await runModelBackedTurnStep.call(this, state, {
+        drainedSteerForNextRequest,
+        latestRealUserMessageIndex: providerProjection.diagnostics.latestRealUserMessageIndex,
+        messages,
+        sourceEntries: providerProjection.sourceEntries,
+        originEntries: providerProjection.originEntries,
+        requestEntries,
+        tools: prepared.request.tools,
+        toolSearch: prepared.toolSearch,
+      });
+      if (result === "break") {
+        break;
+      }
+    } catch (error) {
+      if (!isCompactRapidRefillError(error)) throw error;
+      // reactive 路径的 rapid-refill 熔断：不再作为 turn-fatal 溢出抛出，优雅收口本轮（RC04）。
+      await finalizeTurnAfterRapidRefillBreaker.call(this, state, undefined);
+      return;
     }
   }
 }

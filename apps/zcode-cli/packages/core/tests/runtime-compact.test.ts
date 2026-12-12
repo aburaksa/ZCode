@@ -6270,14 +6270,9 @@ describe("AgentRuntime manual compact", () => {
 
     await runtime.executeTurn("first mixed compact warmup");
     await runtime.executeTurn("second mixed compact warmup");
-    await expect(runtime.executeTurn("mixed compact rapid-refill sequence")).rejects.toMatchObject({
-      context: {
-        consecutiveRapidRefills: 3,
-        reason: "compact_rapid_refill_breaker",
-        toolTurnsSinceCompact: 1,
-      },
-      type: CoreErrorType.ModelContextExceeded,
-    });
+    // RC04：rapid-refill 熔断后优雅收口本轮，不再抛 turn-fatal 的 ModelContextExceeded。
+    const result = await runtime.executeTurn("mixed compact rapid-refill sequence");
+    expect(result.response).toContain("ending gracefully");
 
     const events = await eventStore.getEvents(sessionId);
     const compactBoundaries = events
@@ -6292,6 +6287,11 @@ describe("AgentRuntime manual compact", () => {
       CompactTrigger.Auto,
     ]);
     expect(events.some((event) => event.type === SessionEventType.CompactFailed)).toBe(false);
+    // 优雅收口：终态是 TurnComplete(success)，不是 TurnError。
+    const turnComplete = events.find((event) => event.type === SessionEventType.TurnComplete);
+    expect(turnComplete).toBeDefined();
+    expect((turnComplete?.payload as { resultType?: string }).resultType).toBe("success");
+    expect(events.some((event) => event.type === SessionEventType.TurnError)).toBe(false);
   });
 
   it("trips the shared rapid-refill breaker from a later provider overflow", async () => {
@@ -6381,21 +6381,11 @@ describe("AgentRuntime manual compact", () => {
 
     await runtime.executeTurn("first reactive rapid-refill warmup");
     await runtime.executeTurn("second reactive rapid-refill warmup");
-    const error = await runtime
-      .executeTurn("reactive rapid-refill breaker sequence")
-      .then(() => null)
-      .catch((caught: unknown) => caught);
-
-    expect(error).toMatchObject({
-      context: {
-        consecutiveRapidRefills: 3,
-        reason: "compact_rapid_refill_breaker",
-        toolTurnsSinceCompact: 1,
-      },
-      type: CoreErrorType.ModelContextExceeded,
-    });
-    expect((error as Error).message).toContain("start a new session");
-    expect((error as Error).message).not.toContain("/clear");
+    // RC04：reactive 路径的 rapid-refill 熔断同样优雅收口本轮，不再抛 turn-fatal 错误。
+    const result = await runtime.executeTurn("reactive rapid-refill breaker sequence");
+    expect(result.response).toContain("ending gracefully");
+    expect(result.response).toContain("start a new session");
+    expect(result.response).not.toContain("/clear");
 
     const events = await eventStore.getEvents(sessionId);
     const compactBoundaries = events
@@ -6410,6 +6400,11 @@ describe("AgentRuntime manual compact", () => {
       CompactTrigger.Auto,
     ]);
     expect(events.some((event) => event.type === SessionEventType.CompactFailed)).toBe(false);
+    // 优雅收口：终态是 TurnComplete(success)，不是 TurnError。
+    const turnComplete = events.find((event) => event.type === SessionEventType.TurnComplete);
+    expect(turnComplete).toBeDefined();
+    expect((turnComplete?.payload as { resultType?: string }).resultType).toBe("success");
+    expect(events.some((event) => event.type === SessionEventType.TurnError)).toBe(false);
   });
 
   it("does not auto compact when the policy is disabled", async () => {
