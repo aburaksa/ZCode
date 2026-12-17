@@ -3263,6 +3263,14 @@ const koKR: Record<string, string> = {
     "백그라운드 런타임이 예기치 않게 종료되었습니다. 시스템 메모리가 부족합니다. 다른 프로그램이 메모리를 많이 사용하고 있을 수 있습니다. 실행 중이던 작업과 서브에이전트가 중단되었습니다.",
   "chat.runtimeExit.generic":
     "백그라운드 런타임이 예기치 않게 종료되었습니다. 실행 중이던 작업과 서브에이전트가 중단되었습니다.",
+  "chat.runtimeExit.nativeCrash":
+    "백그라운드 런타임 프로세스가 비정상 종료되었습니다. 실행 중이던 작업과 서브에이전트가 중단되었습니다.",
+  "chat.runtimeExit.hint.outOfMemory":
+    "메모리를 많이 사용하는 다른 프로그램이나 ZCode 창을 닫은 후 메시지를 다시 보내세요.",
+  "chat.runtimeExit.hint.nativeCrash":
+    "메시지를 다시 보내면 계속할 수 있습니다. 반복되면 ZCode를 다시 시작하거나 다른 프로그램을 닫아 메모리를 확보하세요.",
+  "chat.runtimeExit.hint.generic":
+    "메시지를 다시 보내면 계속할 수 있습니다. 반복되면 ZCode를 다시 시작하세요.",
   "chat.runtimeExit.dismiss": "닫기",
   // 软门禁（D4）：工作区 Hook 待审核时 composer 图标与浮层
   "chat.workspaceHookPending.label": "검토 대기 중인 워크스페이스 훅",

@@ -3650,6 +3650,14 @@ const hiIN: Record<string, string> = {
   "chat.runtimeExit.outOfMemory":
     "सिस्टम की मेमोरी खत्म होने से बैकग्राउंड रनटाइम अचानक बंद हो गया। हो सकता है कि कोई और प्रोग्राम बहुत ज़्यादा मेमोरी इस्तेमाल कर रहा हो। चल रहे टास्क और सबएजेंट बीच में रुक गए।",
   "chat.runtimeExit.generic": "बैकग्राउंड रनटाइम अचानक बंद हो गया। चल रहे टास्क और सबएजेंट बीच में रुक गए।",
+  "chat.runtimeExit.nativeCrash":
+    "बैकग्राउंड रनटाइम प्रोसेस क्रैश हो गई। चल रहे टास्क और सबएजेंट बीच में रुक गए।",
+  "chat.runtimeExit.hint.outOfMemory":
+    "ज़्यादा मेमोरी इस्तेमाल करने वाले दूसरे प्रोग्राम या ZCode विंडो बंद करें, फिर संदेश दोबारा भेजें।",
+  "chat.runtimeExit.hint.nativeCrash":
+    "जारी रखने के लिए संदेश दोबारा भेजें। अगर यह बार-बार हो, तो ZCode रीस्टार्ट करें या मेमोरी खाली करने के लिए दूसरे प्रोग्राम बंद करें।",
+  "chat.runtimeExit.hint.generic":
+    "जारी रखने के लिए संदेश दोबारा भेजें। अगर यह बार-बार हो, तो ZCode रीस्टार्ट करें।",
   "chat.runtimeExit.dismiss": "बंद करें",
   "chat.workspaceHookPending.label": "वर्कस्पेस हुक की समीक्षा बाकी है",
   "chat.workspaceHookPending.message":

@@ -3514,6 +3514,12 @@ const zhCN: Record<string, string> = {
   "chat.runtimeExit.outOfMemory":
     "后台运行时异常退出：系统内存不足，可能是其他程序占用了大量内存。正在运行的任务和子代理已中断。",
   "chat.runtimeExit.generic": "后台运行时异常退出。正在运行的任务和子代理已中断。",
+  "chat.runtimeExit.nativeCrash": "后台运行时进程崩溃。正在运行的任务和子代理已中断。",
+  "chat.runtimeExit.hint.outOfMemory":
+    "请关闭占用大量内存的其他程序或 ZCode 窗口，然后重新发送消息。",
+  "chat.runtimeExit.hint.nativeCrash":
+    "重新发送消息即可继续；若反复出现，请重启 ZCode 或关闭其他程序释放内存。",
+  "chat.runtimeExit.hint.generic": "重新发送消息即可继续；若反复出现，请重启 ZCode。",
   "chat.runtimeExit.dismiss": "关闭",
   // 软门禁（D4）：工作区 Hook 待审核时 composer 图标与浮层
   "chat.workspaceHookPending.label": "待审核的工作区 Hook",

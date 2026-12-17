@@ -3767,6 +3767,14 @@ const idID: Record<string, string> = {
     "Runtime latar belakang berhenti tiba-tiba karena sistem kehabisan memori. Program lain mungkin menggunakan banyak memori. Tugas dan subagen yang sedang berjalan terhenti.",
   "chat.runtimeExit.generic":
     "Runtime latar belakang berhenti tiba-tiba. Tugas dan subagen yang sedang berjalan terhenti.",
+  "chat.runtimeExit.nativeCrash":
+    "Proses runtime latar belakang mengalami crash. Tugas dan subagen yang sedang berjalan terhenti.",
+  "chat.runtimeExit.hint.outOfMemory":
+    "Tutup program atau jendela ZCode lain yang memakai banyak memori, lalu kirim ulang pesan Anda.",
+  "chat.runtimeExit.hint.nativeCrash":
+    "Kirim ulang pesan Anda untuk melanjutkan. Jika terus berulang, mulai ulang ZCode atau tutup program lain untuk membebaskan memori.",
+  "chat.runtimeExit.hint.generic":
+    "Kirim ulang pesan Anda untuk melanjutkan. Jika terus berulang, mulai ulang ZCode.",
   "chat.runtimeExit.dismiss": "Tutup",
   "chat.workspaceHookPending.label": "Hook workspace menunggu peninjauan",
   "chat.workspaceHookPending.message":

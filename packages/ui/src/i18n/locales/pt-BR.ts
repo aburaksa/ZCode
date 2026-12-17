@@ -3803,6 +3803,14 @@ const ptBR: Record<string, string> = {
     "O runtime em segundo plano foi encerrado inesperadamente porque o sistema ficou sem memória. Outro programa pode estar usando muita memória. As tarefas e os subagentes em execução foram interrompidos.",
   "chat.runtimeExit.generic":
     "O runtime em segundo plano foi encerrado inesperadamente. As tarefas e os subagentes em execução foram interrompidos.",
+  "chat.runtimeExit.nativeCrash":
+    "O processo do runtime em segundo plano travou. As tarefas e os subagentes em execução foram interrompidos.",
+  "chat.runtimeExit.hint.outOfMemory":
+    "Feche outros programas ou janelas do ZCode que usam muita memória e envie a mensagem novamente.",
+  "chat.runtimeExit.hint.nativeCrash":
+    "Envie a mensagem novamente para continuar. Se isso se repetir, reinicie o ZCode ou feche outros programas para liberar memória.",
+  "chat.runtimeExit.hint.generic":
+    "Envie a mensagem novamente para continuar. Se isso se repetir, reinicie o ZCode.",
   "chat.runtimeExit.dismiss": "Dispensar",
   "chat.workspaceHookPending.label": "Hooks do espaço de trabalho aguardando revisão",
   "chat.workspaceHookPending.message":

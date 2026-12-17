@@ -3790,6 +3790,14 @@ const enUS: Record<string, string> = {
     "The background runtime exited unexpectedly because the system ran out of memory. Another program may be using a lot of memory. Running tasks and subagents were interrupted.",
   "chat.runtimeExit.generic":
     "The background runtime exited unexpectedly. Running tasks and subagents were interrupted.",
+  "chat.runtimeExit.nativeCrash":
+    "The background runtime process crashed. Running tasks and subagents were interrupted.",
+  "chat.runtimeExit.hint.outOfMemory":
+    "Close other programs or ZCode windows that use a lot of memory, then send your message again.",
+  "chat.runtimeExit.hint.nativeCrash":
+    "Send your message again to continue. If this keeps happening, restart ZCode or close other programs to free memory.",
+  "chat.runtimeExit.hint.generic":
+    "Send your message again to continue. If this keeps happening, restart ZCode.",
   "chat.runtimeExit.dismiss": "Dismiss",
   // 软门禁（D4）：工作区 Hook 待审核时 composer 图标与浮层
   "chat.workspaceHookPending.label": "Workspace hooks pending review",

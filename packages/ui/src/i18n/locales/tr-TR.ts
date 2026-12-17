@@ -3782,6 +3782,14 @@ const trTR: Record<string, string> = {
     "Sistemde bellek kalmadığı için arka plandaki çalışma ortamı beklenmedik şekilde kapandı. Başka bir program çok fazla bellek kullanıyor olabilir. Çalışan görevler ve alt ajanlar kesintiye uğradı.",
   "chat.runtimeExit.generic":
     "Arka plandaki çalışma ortamı beklenmedik şekilde kapandı. Çalışan görevler ve alt ajanlar kesintiye uğradı.",
+  "chat.runtimeExit.nativeCrash":
+    "Arka plandaki çalışma ortamı süreci çöktü. Çalışan görevler ve alt ajanlar kesintiye uğradı.",
+  "chat.runtimeExit.hint.outOfMemory":
+    "Çok bellek kullanan diğer programları veya ZCode pencerelerini kapatıp mesajınızı yeniden gönderin.",
+  "chat.runtimeExit.hint.nativeCrash":
+    "Devam etmek için mesajınızı yeniden gönderin. Bu durum tekrarlanıyorsa ZCode'u yeniden başlatın veya belleği boşaltmak için diğer programları kapatın.",
+  "chat.runtimeExit.hint.generic":
+    "Devam etmek için mesajınızı yeniden gönderin. Bu durum tekrarlanıyorsa ZCode'u yeniden başlatın.",
   "chat.runtimeExit.dismiss": "Kapat",
   "chat.workspaceHookPending.label": "İnceleme bekleyen çalışma alanı kancaları",
   "chat.workspaceHookPending.message":

@@ -24,6 +24,7 @@ import type {
 } from "@zcode/shared";
 /* eslint-disable max-lines -- ZCode agent service 接口集中声明 protocol/session/workspace 方法，拆分会增加 service descriptor 迁移成本。 */
 import type { RemoteConversationTelemetryEvent } from "@zcode/shared/conversation-telemetry";
+import type { AgentProcessExitCause } from "@zcode/shared/agent-crash-diagnostic";
 import type { Event, IDisposable } from "@zcode/rpc";
 import { ServiceChannels } from "@zcode/shared";
 import type { AppUsageRange, AppUsageSnapshot, ZCodeTaskTokenUsageResult } from "@zcode/shared";
@@ -264,8 +265,12 @@ export interface ZCodeAgentRuntimeExitedEvent extends ZCodeAgentWorkspaceTarget 
   runtimeIdentity: ZCodeAgentWorkspaceRuntimeIdentity;
   exitCode: number | null;
   signal: string | null;
-  /** `native_out_of_memory`：Windows 0xE0000008，系统可提交内存耗尽。 */
-  cause?: "native_out_of_memory";
+  /**
+   * 退出码能确定的原因，规则来自 `@zcode/shared/agent-crash-diagnostic`：
+   * `native_out_of_memory` 是 Windows 0xE0000008（系统可提交内存耗尽），
+   * `native_crash` 是 Crashpad 自行终止码 0xFFFF7001/7002/7003（原生层崩溃，不推断内存不足）。
+   */
+  cause?: AgentProcessExitCause;
   exitedAt: number;
 }
 

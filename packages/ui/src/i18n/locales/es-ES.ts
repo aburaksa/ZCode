@@ -3834,6 +3834,14 @@ const esES: Record<string, string> = {
     "El entorno de ejecución en segundo plano se cerró inesperadamente porque el sistema se quedó sin memoria. Es posible que otro programa esté usando mucha memoria. Se interrumpieron las tareas y los subagentes en ejecución.",
   "chat.runtimeExit.generic":
     "El entorno de ejecución en segundo plano se cerró inesperadamente. Se interrumpieron las tareas y los subagentes en ejecución.",
+  "chat.runtimeExit.nativeCrash":
+    "El proceso del entorno de ejecución en segundo plano se bloqueó. Se interrumpieron las tareas y los subagentes en ejecución.",
+  "chat.runtimeExit.hint.outOfMemory":
+    "Cierra otros programas o ventanas de ZCode que usen mucha memoria y vuelve a enviar el mensaje.",
+  "chat.runtimeExit.hint.nativeCrash":
+    "Vuelve a enviar el mensaje para continuar. Si se repite, reinicia ZCode o cierra otros programas para liberar memoria.",
+  "chat.runtimeExit.hint.generic":
+    "Vuelve a enviar el mensaje para continuar. Si se repite, reinicia ZCode.",
   "chat.runtimeExit.dismiss": "Descartar",
   "chat.workspaceHookPending.label": "Hooks del espacio de trabajo pendientes de revisión",
   "chat.workspaceHookPending.message":

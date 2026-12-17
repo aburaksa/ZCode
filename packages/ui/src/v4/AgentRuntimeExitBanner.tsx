@@ -36,6 +36,34 @@ export interface AgentRuntimeExitBannerProps {
 }
 
 /**
+ * 退出原因 → 文案。原因由 `@zcode/shared` 的 `classifyAgentProcessExitCause` 判定，界面只按原因选文案，
+ * 不再自己读退出码。`native_crash` 只说明进程在原生层崩溃，因此不复用内存不足的措辞。
+ * 建议行只是文本，不新增按钮：恢复仍由重连后的 CLI 冷恢复投影决定。
+ */
+function resolveRuntimeExitCopy(cause: ZCodeAgentRuntimeExitedEvent["cause"]): {
+  messageId: string;
+  hintId: string;
+} {
+  switch (cause) {
+    case "native_out_of_memory":
+      return {
+        messageId: "chat.runtimeExit.outOfMemory",
+        hintId: "chat.runtimeExit.hint.outOfMemory",
+      };
+    case "native_crash":
+      return {
+        messageId: "chat.runtimeExit.nativeCrash",
+        hintId: "chat.runtimeExit.hint.nativeCrash",
+      };
+    default:
+      return {
+        messageId: "chat.runtimeExit.generic",
+        hintId: "chat.runtimeExit.hint.generic",
+      };
+  }
+}
+
+/**
  * 与 PendingCommandRecoveryBanner 同一种非阻断提示，只说明原因。重连失败时窗格换成订阅错误面板，
  * 横幅随它一起显示，「重新连接」用错误面板上的按钮，这里不再放第二个。
  */
@@ -44,6 +72,7 @@ export const AgentRuntimeExitBanner = memo(function AgentRuntimeExitBanner({
   onDismiss,
 }: AgentRuntimeExitBannerProps) {
   const { intl } = useZCodeIntl();
+  const copy = resolveRuntimeExitCopy(exit.cause);
   return (
     <div
       role="status"
@@ -52,12 +81,10 @@ export const AgentRuntimeExitBanner = memo(function AgentRuntimeExitBanner({
       className="mb-3 flex w-full shrink-0 flex-wrap items-center gap-2 rounded-xl border border-border bg-surface px-3 py-2 text-ui-base text-foreground backdrop-blur-md"
     >
       <p className="min-w-0 flex-1">
-        {intl.formatMessage({
-          id:
-            exit.cause === "native_out_of_memory"
-              ? "chat.runtimeExit.outOfMemory"
-              : "chat.runtimeExit.generic",
-        })}
+        {intl.formatMessage({ id: copy.messageId })}
+        <span className="mt-1 block text-foreground-subtle">
+          {intl.formatMessage({ id: copy.hintId })}
+        </span>
       </p>
       <button
         type="button"

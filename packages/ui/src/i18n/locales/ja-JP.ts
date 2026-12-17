@@ -3356,6 +3356,14 @@ const jaJP: Record<string, string> = {
     "バックグラウンドランタイムが予期せず終了しました。システムのメモリが不足しています。他のプログラムが大量のメモリを使用している可能性があります。実行中のタスクとサブエージェントは中断されました。",
   "chat.runtimeExit.generic":
     "バックグラウンドランタイムが予期せず終了しました。実行中のタスクとサブエージェントは中断されました。",
+  "chat.runtimeExit.nativeCrash":
+    "バックグラウンドランタイムのプロセスがクラッシュしました。実行中のタスクとサブエージェントは中断されました。",
+  "chat.runtimeExit.hint.outOfMemory":
+    "メモリを大量に使用している他のプログラムや ZCode のウィンドウを閉じてから、メッセージを再送信してください。",
+  "chat.runtimeExit.hint.nativeCrash":
+    "メッセージを再送信すると続行できます。繰り返し発生する場合は、ZCode を再起動するか他のプログラムを閉じてメモリを解放してください。",
+  "chat.runtimeExit.hint.generic":
+    "メッセージを再送信すると続行できます。繰り返し発生する場合は、ZCode を再起動してください。",
   "chat.runtimeExit.dismiss": "閉じる",
   // 软门禁（D4）：工作区 Hook 待审核时 composer 图标与浮层
   "chat.workspaceHookPending.label": "レビュー待ちのワークスペースフック",

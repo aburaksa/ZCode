@@ -50,6 +50,36 @@ test("classifies the Windows native allocation failure exit code as out of memor
   }
 });
 
+// Crashpad 客户端在 Windows 上自行终止时使用的三个码（util/win/termination_codes.h）。
+// 现场表现：进程启动约 4 秒后在原生层崩溃，stderr 只剩 crashpad_client_win.cc 的 not connected。
+const CRASHPAD_TERMINATION_EXIT_CODES = [0xffff7001, 0xffff7002, 0xffff7003];
+
+test("classifies the Crashpad self-termination codes as a native crash, not out of memory", () => {
+  for (const exitCode of CRASHPAD_TERMINATION_EXIT_CODES) {
+    const label = exitCode.toString(16);
+    assert.equal(classifyAgentProcessExitCause(exitCode), "native_crash", label);
+    // 有符号 int32 形式的同一个 DWORD。
+    assert.equal(classifyAgentProcessExitCause(exitCode - 0x1_0000_0000), "native_crash", label);
+    // 这三个码不能说明是否内存不足：并入 OOM 会让横幅给出错误原因。
+    assert.notEqual(classifyAgentProcessExitCause(exitCode), "native_out_of_memory", label);
+  }
+});
+
+test("keeps Crashpad termination codes out of the out-of-memory telemetry classification", () => {
+  const diagnostic = parseAgentProcessExitDiagnostic({
+    exitCode: 0xffff7003,
+    signal: null,
+    stderrTail: [
+      "[1217/104256.971:ERROR:third_party\\crashpad\\crashpad\\client\\crashpad_client_win.cc:867] not connected",
+    ],
+    workspacePath: "/Users/dev/project",
+  });
+  // 新增的界面分类不能改变既有 ARMS 遥测：只有 0xE0000008 才算 oom。
+  assert.notEqual(diagnostic.diagnosticClass, "oom");
+  assert.notEqual(diagnostic.errorName, "AgentOutOfMemory");
+  assert.notEqual(diagnostic.errorCode, "ERR_OUT_OF_MEMORY");
+});
+
 test("reports exit 0xE0000008 as AgentOutOfMemory even when stderr ends with a stale HTTP 429 dump", () => {
   const diagnostic = parseAgentProcessExitDiagnostic({
     exitCode: NATIVE_OOM_EXIT_CODE,

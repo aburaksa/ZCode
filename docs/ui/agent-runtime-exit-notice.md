@@ -3,7 +3,9 @@
 ## 背景
 
 同一个 workspace 的主会话与全部子代理跑在同一个 runtime 进程（app-server）里。进程意外退出时
-（例如 Windows 上系统可提交内存耗尽，退出码 `0xE0000008`，不写 stderr）：
+（例如 Windows 上系统可提交内存耗尽，退出码 `0xE0000008`，不写 stderr；或原生层崩溃后由
+Crashpad 自行终止，退出码 `0xFFFF7001` / `0xFFFF7002` / `0xFFFF7003`，stderr 只剩
+`crashpad_client_win.cc` 的 `not connected`）：
 
 - 桌面端只在日志和稳定性遥测里记录 `ZCode agent process exited unexpectedly`，界面没有任何说明；
 - 会话面板保留旧快照并在 250 ms / 1 s / 3 s 重连（重连会拉起新进程），重连窗口内胶囊计时继续走、
@@ -35,11 +37,25 @@
 
 - 事件：`IZCodeAgentService.onAgentRuntimeExited`，载荷含 `workspaceKey`、`exitCode`、`signal`、
   `cause`、`exitedAt`。`cause` 由 `@zcode/shared/agent-crash-diagnostic` 的
-  `classifyAgentProcessExitCause` 判定，与稳定性遥测同一份规则；目前只有 `native_out_of_memory`
-  （Windows `0xE0000008`）。回收、换代、关闭等主动终止，以及 mcp-status / plugin 泳道不发布。
+  `classifyAgentProcessExitCause` 判定，与稳定性遥测同一份规则：
+  - `native_out_of_memory`：Windows `0xE0000008`（Chromium 分配失败，系统可提交内存耗尽）；
+  - `native_crash`：Windows Crashpad 自行终止码 `0xFFFF7001` / `0xFFFF7002` / `0xFFFF7003`。
+    这三个码只说明进程在原生层崩溃、dump 没能交给 handler，**不能**区分是否内存不足，因此不与
+    `native_out_of_memory` 合并，也不进入遥测的 `oom` 分类（`parseAgentProcessExitDiagnostic`
+    仍只把 `0xE0000008` 判为 OOM，ARMS 指纹不变）；
+  - 其余退出码不给 `cause`，界面按通用文案说明。
+
+  回收、换代、关闭等主动终止，以及 mcp-status / plugin 泳道不发布。
 - 横幅：窗格底部，与「重启前的输入未进入对话」提示同一位置和样式。
   - `native_out_of_memory`：「后台运行时异常退出：系统内存不足，可能是其他程序占用了大量内存。正在运行的任务和子代理已中断。」
+  - `native_crash`：「后台运行时进程崩溃。正在运行的任务和子代理已中断。」
   - 其他：「后台运行时异常退出。正在运行的任务和子代理已中断。」
+  - 原因文案下方固定给一行处置建议（弱化色，与原因同一段落）：
+    - `native_out_of_memory`：提示关闭占用大量内存的其他程序或 ZCode 窗口后重新发送消息；
+    - `native_crash`：提示重新发送消息即可继续，反复出现时重启 ZCode 或关闭其他程序释放内存；
+    - 其他：提示重新发送消息即可继续，反复出现时重启 ZCode。
+
+    建议只是文本，不新增按钮，也不改写会话状态：恢复仍由重连后的 CLI 冷恢复投影决定。
   - 订阅进入错误态（三次重连都失败）时，错误面板会替换时间线和它的底部区域；横幅改挂在错误面板
     下方，仍在窗格底部，原因说明不随时间线消失。不放在顶部：右上角浮动的状态胶囊会盖住横幅的关闭
     按钮。「重新连接」只用错误面板上的按钮，横幅不再放第二个。
@@ -59,6 +75,7 @@
 - 可重复场景（Linux 桌面开发版）：会话中启动后台子代理执行长命令，对 app-server 子进程
   `kill -9`。期望：出现通用横幅；重连后胶囊不再有该子代理、目录中显示 `lost`；下一条消息时模型
   收到中断通知。
-- 内存不足文案：Windows 退出码无法在 Linux 用真实进程产生，分类规则由
-  `pnpm --filter @zcode/desktop test:agent-crash-diagnostic` 覆盖；需要时在 Windows 预览机耗尽可提交
-  内存复现。
+- 文案与分类：Windows 退出码无法在 Linux 用真实进程产生，分类规则由
+  `pnpm --filter @zcode/desktop test:agent-crash-diagnostic` 覆盖（含 `0xE0000008` 与三个
+  Crashpad 终止码；并断言 Crashpad 码不进入遥测的 `oom` 分类）。需要时在 Windows 预览机耗尽
+  可提交内存复现。

@@ -14,7 +14,17 @@ export const AGENT_CRASH_ERROR_DETAIL_MAX_LENGTH = 4_000;
  */
 export const WINDOWS_NATIVE_OUT_OF_MEMORY_EXIT_CODE = 0xe0000008;
 
-export type AgentProcessExitCause = "native_out_of_memory";
+/**
+ * Crashpad 客户端在 Windows 上自行终止时使用的退出码（util/win/termination_codes.h）：
+ * `0xFFFF7001` handler 无响应后客户端自尽，`0xFFFF7002` 初始进程快照失败，
+ * `0xFFFF7003` 客户端尚未注册到 handler 就要求 dump。
+ *
+ * 三者都表示进程在原生层崩溃、dump 没能交给 handler，但无法区分是否内存不足；
+ * 因此只归为 native_crash，不并入 native_out_of_memory，也不改变遥测的 oom 分类。
+ */
+const WINDOWS_CRASHPAD_TERMINATION_EXIT_CODES = [0xffff7001, 0xffff7002, 0xffff7003] as const;
+
+export type AgentProcessExitCause = "native_out_of_memory" | "native_crash";
 
 /**
  * 只认能确定说明原因的退出码。其他平台没有同等确定的签名：Linux/macOS 上 Chromium 分配失败走
@@ -26,9 +36,12 @@ export function classifyAgentProcessExitCause(
 ): AgentProcessExitCause | undefined {
   if (typeof exitCode !== "number" || !Number.isFinite(exitCode)) return undefined;
   // Windows 退出码是 DWORD；Node 报无符号值，个别通道可能给出有符号 int32，统一按 32 位无符号比较。
-  return exitCode >>> 0 === WINDOWS_NATIVE_OUT_OF_MEMORY_EXIT_CODE
-    ? "native_out_of_memory"
-    : undefined;
+  const unsignedExitCode = exitCode >>> 0;
+  if (unsignedExitCode === WINDOWS_NATIVE_OUT_OF_MEMORY_EXIT_CODE) return "native_out_of_memory";
+  if (WINDOWS_CRASHPAD_TERMINATION_EXIT_CODES.some((code) => code === unsignedExitCode)) {
+    return "native_crash";
+  }
+  return undefined;
 }
 
 export type AgentDiagnosticClass = "oom" | "sqlite" | "errno" | "generic" | "none";
@@ -388,6 +401,8 @@ export function parseAgentProcessExitDiagnostic(
   if (classifyAgentProcessExitCause(event.exitCode) === "native_out_of_memory") {
     // 退出码已确定原因；stderr 只是此前的历史输出，保留在 errorStack 里，不参与摘要与指纹，
     // 同一类崩溃因此聚合到同一个指纹。
+    // Crashpad 自行终止码（native_crash）刻意不进入这条分支：它们不能说明是否内存不足，
+    // 遥测继续走下面的通用解析，ARMS 的 oom 分类与指纹保持不变。
     const errorMessage = `Native memory allocation failed (exit code ${formatExitCode(event.exitCode!)})`;
     return {
       errorName: "AgentOutOfMemory",
